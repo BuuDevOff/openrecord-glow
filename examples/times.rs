@@ -1,4 +1,5 @@
 //! What the effect costs the graphics card: `cargo run --release --example times`.
+//! With `--shaders`, or with the names of WGSL files, only the time to compile them.
 #![cfg(windows)]
 #![allow(clippy::cast_precision_loss)]
 
@@ -25,15 +26,6 @@ fn main() {
     } {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(&name);
         let source = std::fs::read_to_string(path).expect("the shader is there");
-        if std::env::var("GLOW_HLSL").is_ok() {
-            println!(
-                "{}",
-                EffectShader::new(&source)
-                    .expect("good")
-                    .hlsl()
-                    .expect("hlsl")
-            );
-        }
         let mut least = [std::time::Duration::MAX; 2];
         for _ in 0..7 {
             let start = std::time::Instant::now();
