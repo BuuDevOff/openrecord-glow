@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="177" viewBox="0 0 520 200">
+  <!-- "LIVE", drawn as rounded strokes. -->
+  <g fill="none" stroke="#1b1033" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 32 V168 H118"/>
+    <path d="M176 32 V168"/>
+    <path d="M232 32 L282 168 L332 32"/>
+    <path d="M480 32 H396 V168 H480 M396 100 H466"/>
+  </g>
+</svg>

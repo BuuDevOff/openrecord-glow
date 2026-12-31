@@ -1,0 +1,46 @@
+{
+  "passes": [
+    {"shader": "seed.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "flood.wgsl", "shrink": 2},
+    {"shader": "shape.wgsl", "shrink": 2},
+    {"shader": "blur.wgsl", "shrink": 2},
+    {"shader": "blur.wgsl", "shrink": 2},
+    {"shader": "light.wgsl"}
+  ],
+  "grow": {"setting": "room"},
+  "moves": {"setting": "speed"},
+  "settings": [
+    {"key": "outline", "label": {"en": "Outline", "fr": "Contour"}, "control": {"type": "choice", "options": [{"value": "outside", "label": {"en": "Outside", "fr": "Extérieur"}}, {"value": "inside", "label": {"en": "Inside", "fr": "Intérieur"}}, {"value": "centered", "label": {"en": "Centered", "fr": "Centré"}}], "default": "outside"}},
+    {"key": "thickness", "label": {"en": "Outline thickness (0: none)", "fr": "Épaisseur du contour (0 : aucun)"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 6}},
+    {"key": "softness", "label": {"en": "Outline softness, %", "fr": "Douceur du contour, %"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 0}},
+    {"key": "paint", "label": {"en": "Colors", "fr": "Couleurs"}, "control": {"type": "choice", "options": [{"value": "one", "label": {"en": "One for each part", "fr": "Une par élément"}}, {"value": "gradient", "label": {"en": "Two, along an angle", "fr": "Deux, selon un angle"}}, {"value": "hues", "label": {"en": "All the hues", "fr": "Toutes les teintes"}}], "default": "one"}},
+    {"key": "color", "label": {"en": "Outline color", "fr": "Couleur du contour"}, "control": {"type": "color", "default": "#ffffffff"}},
+    {"key": "second", "label": {"en": "Second color", "fr": "Seconde couleur"}, "only_when": ["paint", "gradient"], "control": {"type": "color", "default": "#22d3eeff"}},
+    {"key": "angle", "label": {"en": "Angle of the colors", "fr": "Angle des couleurs"}, "control": {"type": "number", "min": 0, "max": 360, "step": 1, "default": 45}},
+    {"key": "glow", "label": {"en": "Glow", "fr": "Lueur"}, "control": {"type": "choice", "options": [{"value": "off", "label": {"en": "None", "fr": "Aucune"}}, {"value": "outer", "label": {"en": "Outside", "fr": "Extérieure"}}, {"value": "inner", "label": {"en": "Inside", "fr": "Intérieure"}}, {"value": "both", "label": {"en": "Both sides", "fr": "Des deux côtés"}}, {"value": "neon", "label": {"en": "Neon", "fr": "Néon"}}], "default": "off"}},
+    {"key": "glow_size", "label": {"en": "Glow size", "fr": "Taille de la lueur"}, "control": {"type": "number", "min": 1, "max": 100, "step": 1, "default": 40}},
+    {"key": "glow_color", "label": {"en": "Glow color", "fr": "Couleur de la lueur"}, "only_when": ["paint", "one"], "control": {"type": "color", "default": "#7c3aedff"}},
+    {"key": "shadow_distance", "label": {"en": "Shadow distance", "fr": "Distance de l'ombre"}, "control": {"type": "number", "min": 0, "max": 200, "step": 1, "default": 10}},
+    {"key": "shadow_direction", "label": {"en": "Shadow direction (90: down)", "fr": "Direction de l'ombre (90 : bas)"}, "control": {"type": "number", "min": 0, "max": 360, "step": 1, "default": 60}},
+    {"key": "shadow_blur", "label": {"en": "Shadow blur", "fr": "Flou de l'ombre"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 20}},
+    {"key": "shadow_color", "label": {"en": "Shadow color and opacity", "fr": "Couleur et opacité de l'ombre"}, "control": {"type": "color", "default": "#00000099"}},
+    {"key": "room", "label": {"en": "Room around the source", "fr": "Marge autour de la source"}, "control": {"type": "number", "min": 0, "max": 256, "step": 1, "default": 64}},
+    {"key": "speed", "label": {"en": "Movement, turns a minute (0: still)", "fr": "Mouvement, tours par minute (0 : fixe)"}, "control": {"type": "number", "min": 0, "max": 60, "step": 1, "default": 0}}
+  ],
+  "presets": [
+    {"label": {"en": "Neon violet", "fr": "Néon violet"}, "values": {"outline": "centered", "thickness": "8", "color": "#a855f7ff", "glow": "neon", "glow_size": "70", "glow_color": "#7c3aedff", "room": "96", "shadow_color": "#00000000"}},
+    {"label": {"en": "Soft shadow", "fr": "Ombre douce"}, "values": {"thickness": "0", "shadow_distance": "16", "shadow_direction": "90", "shadow_blur": "48", "shadow_color": "#00000099", "room": "96"}},
+    {"label": {"en": "Sticker", "fr": "Autocollant"}, "values": {"thickness": "14", "shadow_distance": "6", "shadow_direction": "60", "shadow_blur": "8", "shadow_color": "#00000080", "room": "32"}},
+    {"label": {"en": "Hard shadow", "fr": "Ombre nette"}, "values": {"thickness": "5", "color": "#111827ff", "shadow_distance": "16", "shadow_direction": "45", "shadow_blur": "0", "shadow_color": "#7c3aedff", "room": "32"}},
+    {"label": {"en": "RGB", "fr": "RVB"}, "values": {"outline": "outside", "thickness": "6", "paint": "hues", "angle": "30", "glow": "outer", "glow_size": "60", "speed": "6", "room": "80", "shadow_color": "#00000000"}},
+    {"label": {"en": "Glass edge", "fr": "Bord de verre"}, "values": {"outline": "inside", "thickness": "3", "softness": "60", "paint": "gradient", "color": "#ffffffe6", "second": "#ffffff26", "angle": "60", "glow": "inner", "glow_size": "24", "shadow_distance": "8", "shadow_direction": "90", "shadow_blur": "32", "shadow_color": "#00000066", "room": "64"}},
+    {"label": {"en": "Two-color halo", "fr": "Halo bicolore"}, "values": {"thickness": "4", "paint": "gradient", "color": "#f472b6ff", "second": "#22d3eeff", "angle": "0", "glow": "outer", "glow_size": "70", "room": "96", "shadow_color": "#00000000"}},
+    {"label": {"en": "Slow pulse", "fr": "Pulsation lente"}, "values": {"thickness": "3", "color": "#c4b5fdff", "glow": "outer", "glow_size": "60", "glow_color": "#7c3aedff", "speed": "15", "room": "80", "shadow_color": "#00000000"}}
+  ]
+}

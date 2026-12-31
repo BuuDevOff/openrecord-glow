@@ -1,0 +1,30 @@
+{
+  "title": "OR Glow",
+  "author": "BuuDevOff",
+  "description": "Outlines, shadows, glows and neon around your sources, drawn on the graphics card.",
+  "local_description": {
+    "fr-FR": "Contours, ombres, lueurs et néon autour de vos sources, dessinés sur la carte graphique."
+  },
+  "logo": "https://github.com/BuuDevOff/openrecord-glow/releases/download/v1.0.0/logo.png",
+  "banner": "https://github.com/BuuDevOff/openrecord-glow/releases/download/v1.0.0/banner.png",
+  "image": [
+    {
+      "url": "https://github.com/BuuDevOff/openrecord-glow/releases/download/v1.0.0/banner.png",
+      "alt": "Six drawings with a preset each: neon violet, sticker, RGB, soft shadow, glass edge and two-color halo."
+    },
+    {
+      "url": "https://github.com/BuuDevOff/openrecord-glow/releases/download/v1.0.0/more.png",
+      "alt": "Four drawings with a preset each: glass edge, two-color halo, hard shadow and slow pulse."
+    }
+  ],
+  "contact": "contact@openrecord.studio",
+  "file": "glow.orplugin",
+  "category": "source",
+  "tags": ["glow", "outline", "shadow", "neon", "filter"],
+  "details": "Add the effect to a source. It follows the transparency of the source: a logo, a text or a cut-out camera gets an outline of its own shape. A display, a game or a camera gets one of its rectangle.\n\n- An outline outside, inside or centered, 1 to 100 pixels, sharp or soft\n- A shadow with its distance, direction, blur and opacity\n- A glow outside, inside or on both sides, or neon\n- One color, two along an angle, or all the hues\n- Still, or moving slowly\n- 8 presets",
+  "local_details": {
+    "fr-FR": "Ajoutez l'effet à une source. Il suit la transparence de la source : un logo, un texte ou une caméra détourée reçoit un contour de sa propre forme. Un écran, un jeu ou une caméra reçoit celui de son rectangle.\n\n- Un contour extérieur, intérieur ou centré, de 1 à 100 pixels, net ou doux\n- Une ombre avec sa distance, sa direction, son flou et son opacité\n- Une lueur extérieure, intérieure ou des deux côtés, ou un néon\n- Une couleur, deux selon un angle, ou toutes les teintes\n- Fixe, ou en mouvement lent\n- 8 préréglages"
+  },
+  "news": "First version.",
+  "local_news": { "fr-FR": "Première version." }
+}
