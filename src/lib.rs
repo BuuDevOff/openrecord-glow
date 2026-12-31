@@ -148,6 +148,8 @@ pub struct Run {
     pub took: Duration,
     /// The shortest of the runs: other programs use the card too.
     pub least: Duration,
+    /// Each pass alone, the shortest of its runs.
+    pub passes: Vec<Duration>,
 }
 
 pub struct Card {
@@ -235,11 +237,14 @@ impl Card {
             source.width * 4,
         )
         .expect("the source goes to the card");
-        let mut timer = GpuTimer::new(&self.device, 4).expect("a timer");
+        let mut timer = GpuTimer::new(&self.device, 16).expect("a timer");
         let mut all = Vec::new();
+        let mut each = vec![Duration::MAX; passes.len()];
         let mut last = None;
-        for _ in 0..times {
-            let span = timer.begin(&guard).expect("timed").expect("a free span");
+        // Each pass alone every other time: measuring them holds the card back.
+        for turn in 0..times {
+            let alone = turn % 2 == 1;
+            let mut span = timer.begin(&guard).expect("timed").expect("a free span");
             let mut before = None;
             for (index, (pass, effect)) in passes.iter().zip(&effects).enumerate() {
                 let shrink = pass["shrink"].as_u64().unwrap_or(1) as u32;
@@ -265,11 +270,21 @@ impl Card {
                     .effect_pass(&guard, effect, &constants, inputs, &output)
                     .expect("the pass runs");
                 before = Some(output);
+                if alone && index + 1 < passes.len() {
+                    timer.end(&guard, span).expect("timed");
+                    span = timer.begin(&guard).expect("timed").expect("a free span");
+                }
             }
             guard.flush();
             timer.end(&guard, span).expect("timed");
-            let spans = timer.wait_all(&guard).expect("timed");
-            all.extend(spans.into_iter().flatten());
+            let spans = timer.wait_all(&guard).expect("timed").into_iter();
+            if alone {
+                for (least, took) in each.iter_mut().zip(spans) {
+                    *least = took.unwrap_or(Duration::MAX).min(*least);
+                }
+            } else {
+                all.extend(spans.flatten());
+            }
             last = before;
         }
         let made = last.expect("a pass");
@@ -291,6 +306,7 @@ impl Card {
             },
             took: all.get(all.len() / 2).copied().unwrap_or_default(),
             least: all.first().copied().unwrap_or_default(),
+            passes: each,
         }
     }
 }
