@@ -89,11 +89,13 @@ while other programs used the card and the processor:
 | Everything at its most, 256 pixels of room | 0.69 ms | 1.06 ms | 2.50 ms |
 
 That is for each new picture of the source, or each picture of the scene when the
-effect moves. From one run to the next the figures at 3840 x 2160 moved by up to a
-quarter: Neon violet gave 1.41 to 1.65 ms, everything at its most 2.44 to 2.92 ms.
+effect moves. The table is one run. Over four runs the middle moved with what else
+used the card: at 3840 x 2160 Neon violet gave 1.17 to 1.51 ms and everything at
+its most 2.39 to 2.92 ms, their shortest drawings 1.16 and 2.04 ms; at 1920 x 1080
+Neon violet gave 0.37 to 0.39 ms, and 0.67 ms once.
 
-Reading and compiling the shaders, on the processor, once: `line.wgsl` took 0.28 to
-0.36 seconds, each of the five others 0.03 to 0.11, 0.6 seconds together.
+Reading and compiling the shaders, on the processor, once: `line.wgsl` took 0.30 to
+0.35 seconds, each of the five others 0.03 to 0.11, 0.6 seconds together.
 
 ## Limits
 
