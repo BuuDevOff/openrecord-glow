@@ -25,62 +25,91 @@ plugin, turn it on, then add it to the filters of a source. It asks for one perm
 
 ## How it is made
 
-`effect.json` names the passes, the settings and the presets. The five WGSL files
+`effect.json` names the passes, the settings and the presets. The six WGSL files
 are run by OpenRecord.
 
-| Pass | File | What it does |
-|---|---|---|
-| 0 | [`seed.wgsl`](seed.wgsl) | at half the size, finds the edge, to a part of a pixel |
-| 1 to 7 | [`flood.wgsl`](flood.wgsl) | at half the size, jump flooding: each block of four pixels learns the nearest edge |
-| 8 | [`shape.wgsl`](shape.wgsl) | at half the size, the shapes that glow and cast the shadow |
-| 9, 10 | [`blur.wgsl`](blur.wgsl) | at half the size, a Gaussian blur across, then down |
-| 11 | [`light.wgsl`](light.wgsl) | at full size, measures the distance to the edge and puts all together |
+| Pass | File | Size | What it does |
+|---|---|---|---|
+| 0 | [`seed.wgsl`](seed.wgsl) | a quarter | finds the blocks of 4 by 4 pixels the edge goes through |
+| 1 to 6 | [`flood.wgsl`](flood.wgsl) | a quarter | jump flooding: each block learns the nearest pixel of the edge |
+| 7 | [`shape.wgsl`](shape.wgsl) | a quarter | the shapes that glow and cast the shadow |
+| 8, 9 | [`blur.wgsl`](blur.wgsl) | a quarter | a Gaussian blur across, then down |
+| 10 | [`line.wgsl`](line.wgsl) | full | measures the distance to the edge where the outline ends |
+| 11 | [`light.wgsl`](light.wgsl) | full | the colors, and all put together |
 
-A pass gives four bytes a pixel. The offset to the nearest edge takes one byte each
-way, so an edge is known up to 127 pixels away, whatever the size of the source.
-The other two bytes hold where the edge goes through the pixel and which way it
-faces, then the two blurred shapes. The distance is not kept in a texture: the
-last pass measures it, for each pixel, from the edge of the source at full size, so
-half the size does not show. Growing the shape one pixel at a time
-would need a pass a pixel, and separable growth gives squares or octagons.
+A pass gives four bytes a pixel. The offset to the nearest pixel of the edge takes
+one byte each way, so an edge is known up to 127 pixels away, whatever the size of
+the source. The other two bytes hold the two blurred shapes.
+
+What costs is kept small. The edge is looked for, and the glow and the shadow are
+blurred, at a quarter of the size: a sixteenth of the pixels. A step of the flooding
+that jumps further than the outline is thick copies its pixel and reads nothing
+else. At full size, the exact distance is measured from the transparency of the
+source itself, in a band a few pixels wide around the place the outline ends, and
+all over a soft or neon line; everywhere else the rough distance of the blocks is
+enough. Growing the shape one pixel at a time would need a pass a pixel, and
+separable growth gives squares or octagons.
 
 ## Checked
 
 `cargo test` runs the passes on the software device of Windows and on the graphics
-card. It compares outlines of 1 to 100 pixels with shapes whose edge is known
-exactly, and checks the shadow, the width of the blur, the edges for dark
-fringes, and that an effect without movement gives the same picture at any time.
+card. The errors it allows:
+
+| What | Allowed | Measured |
+|---|---|---|
+| Outline of 1 to 100 pixels, round shapes of 160 pixels, part of a pixel | 0.25 at 1 pixel, 0.2 above | 0.06 |
+| The same on straight sides | 0.25 at 1 pixel, 0.2 above | 0.21 at 1 pixel, 0.08 above |
+| The same around a sharp corner that falls inside a pixel | 0.9 | 0.74 |
+| Outline around a disc of 1800 pixels, at 3840 x 2160 | 0.2 | 0.19 |
+| A blurred shadow one sigma out, against the Gaussian: blur under 8 | 0.07 of the opacity | 0.065 |
+| blur of 8 to 20 | 0.02 | 0.018 |
+| blur of 20 and more | 0.01 | 0.004 |
+| Colors of the source, of a sharp shadow and of an outline, of 255 | 2 | within it |
+
+It also checks the edges for dark fringes, that a sharp shadow has the shape of the
+source and its outline, and that an effect without movement gives the same picture
+at any time.
 
 ## Measured
 
-`cargo run --example times` on an RTX 3090 Ti, Windows 11, 2026-12-31. The source is
-full of discs. Time on the card for all the passes, middle of 60 runs, while other
-programs used the card:
+`cargo run --release --example times` on an RTX 3090 Ti, Windows 11, 2026-12-31. The
+source is full of discs. Time on the card for all the passes, middle of 60 runs,
+while other programs used the card and the processor:
 
 | | 1920 x 1080 | 2560 x 1440 | 3840 x 2160 |
 |---|---|---|---|
-| Sticker | 0.81 ms | 1.34 ms | 2.80 ms |
-| Soft shadow | 1.02 ms | 1.86 ms | 4.06 ms |
-| Neon violet | 1.31 ms | 2.58 ms | 5.14 ms |
-| RGB | 1.13 ms | 2.07 ms | 4.44 ms |
-| Everything at its most, 256 pixels of room | 3.43 ms | 5.59 ms | 11.14 ms |
+| Soft shadow | 0.22 ms | 0.30 ms | 0.58 ms |
+| Hard shadow | 0.26 ms | 0.42 ms | 0.87 ms |
+| Sticker | 0.29 ms | 0.45 ms | 1.18 ms |
+| Glass edge | 0.32 ms | 0.50 ms | 1.04 ms |
+| Slow pulse | 0.33 ms | 0.50 ms | 1.03 ms |
+| RGB | 0.35 ms | 0.52 ms | 1.28 ms |
+| Two-color halo | 0.35 ms | 0.54 ms | 1.36 ms |
+| Neon violet | 0.39 ms | 0.58 ms | 1.41 ms |
+| Everything at its most, 256 pixels of room | 0.69 ms | 1.06 ms | 2.50 ms |
 
 That is for each new picture of the source, or each picture of the scene when the
-effect moves. Reading and compiling the shaders took 3.9 seconds, on the processor,
-once.
+effect moves. From one run to the next the figures at 3840 x 2160 moved by up to a
+quarter: Neon violet gave 1.41 to 1.65 ms, everything at its most 2.44 to 2.92 ms.
+
+Reading and compiling the shaders, on the processor, once: `line.wgsl` took 0.28 to
+0.36 seconds, each of the five others 0.03 to 0.11, 0.6 seconds together.
 
 ## Limits
 
 - The edge is where the source is half transparent. A source more transparent than
   that all over has no outline and no glow. It still has a shadow.
 - Strokes thinner than a pixel can be missed.
-- Around a sharp corner that falls inside a pixel, the outline was up to 0.82 pixel
-  off. On round shapes and straight sides it was up to 0.21 pixel off. A narrow point
-  is cut about a pixel and a half short.
+- Around a sharp corner that falls inside a pixel, the outline was up to 0.74 pixel
+  off. A narrow point is cut about a pixel and a half short.
+- The glow and the blurred shadow are made at a quarter of the size. Their blur is
+  never narrower than about 2 pixels, and a shadow blur of 4 to 8 follows the
+  Gaussian less closely: see "Checked". A shadow blur under 4 is mixed with the
+  sharp shadow.
 - The tight part of the neon is narrower with an outline thicker than about 60 pixels.
 - What passes the room around the source is cut: see the guide.
 - The tests run on Windows, with Direct3D 11. The effect has not been tried on Linux
-  or macOS.
+  or macOS, nor in a stream or a recording.
 
 ## Licence
 
