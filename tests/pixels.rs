@@ -204,31 +204,70 @@ fn a_shadow_is_where_it_falls_and_as_dark_as_asked() {
 }
 
 #[test]
+fn a_sharp_shadow_has_the_shape_of_the_source_and_its_outline() {
+    let source = Picture::new(80, 60, |_, _| [0, 0, 255, 255]);
+    for card in cards() {
+        let values = [
+            ("thickness", "10"),
+            ("color", "#ff0000ff"),
+            ("shadow_distance", "30"),
+            ("shadow_direction", "90"),
+            ("shadow_blur", "0"),
+            ("shadow_color", "#00ff00ff"),
+            ("room", "60"),
+        ];
+        let made = card.run(&source, &values, 0.0, 1).picture;
+        // The outline ends at 130 and its shadow 30 pixels lower.
+        assert!(near(made.at(100, 129), [255, 0, 0, 255], 2));
+        for y in 130..160 {
+            let got = made.at(100, y);
+            assert!(near(got, [0, 255, 0, 255], 2), "{y}: {got:?}");
+        }
+        assert_eq!(made.at(100, 160)[3], 0);
+        // And as wide as the outline, no wider.
+        assert!(near(made.at(51, 150), [0, 255, 0, 255], 2));
+        assert_eq!(made.at(49, 150)[3], 0);
+    }
+}
+
+#[test]
 fn a_blur_is_as_wide_as_asked() {
-    // A long straight edge: the shadow falls as the Gaussian integral does.
+    // A long straight edge: the shadow falls as the Gaussian integral does. The
+    // blur is made at a quarter of the size, so the edge is tried at each of the
+    // four places it can have in a block of four pixels.
     let source = Picture::new(400, 200, |_, _| [255; 4]);
     for card in cards() {
-        for blur in [2.0_f32, 5.0, 20.0, 60.0, 100.0] {
-            let text = blur.to_string();
-            let values = [
-                NO_LINE,
-                ("shadow_distance", "0"),
-                ("shadow_blur", &text),
-                ("shadow_color", "#000000ff"),
-                ("room", "200"),
-            ];
-            let made = card.run(&source, &values, 0.0, 1).picture;
-            // How much is left one sigma out: 0.1587.
-            let sigma = blur / 2.0;
-            let at = 200.0 - sigma - 0.5;
-            let (low, part) = (at.floor(), at.fract());
-            let read = |y: f32| f32::from(made.at(400, y as u32)[3]) / 255.0;
-            let got = read(low) * (1.0 - part) + read(low + 1.0) * part;
-            println!("blur {blur}: {got:.4}, 0.1587 wanted");
-            assert!(
-                (got - 0.1587).abs() < if blur < 5.0 { 0.04 } else { 0.01 },
-                "blur {blur}: {got}"
-            );
+        for blur in [2.0_f32, 5.0, 8.0, 20.0, 60.0, 100.0] {
+            let mut worst = 0.0_f32;
+            for room in [200_u16, 201, 202, 203] {
+                if card.is_software() && room > 201 {
+                    continue;
+                }
+                let (text, around) = (blur.to_string(), room.to_string());
+                let values = [
+                    NO_LINE,
+                    ("shadow_distance", "0"),
+                    ("shadow_blur", &text),
+                    ("shadow_color", "#000000ff"),
+                    ("room", &around),
+                ];
+                let made = card.run(&source, &values, 0.0, 1).picture;
+                // How much is left one sigma out: 0.1587.
+                let sigma = blur / 2.0;
+                let at = f32::from(room) - sigma - 0.5;
+                let (low, part) = (at.floor(), at.fract());
+                let read = |y: f32| f32::from(made.at(400, y as u32)[3]) / 255.0;
+                let got = read(low) * (1.0 - part) + read(low + 1.0) * part;
+                worst = worst.max((got - 0.1587).abs());
+            }
+            println!("blur {blur}: {worst:.4} from 0.1587 at most");
+            // The error allowed: a blur narrower than two blocks cannot be exact.
+            let allowed = match blur {
+                b if b < 8.0 => 0.07,
+                b if b < 20.0 => 0.02,
+                _ => 0.01,
+            };
+            assert!(worst < allowed, "blur {blur}: {worst}");
         }
     }
 }
