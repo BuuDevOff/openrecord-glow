@@ -80,9 +80,11 @@ fn settled(foot: vec2f, n: vec2f) -> vec2i {
   let step = select(vec2i(0, 1), vec2i(1, 0), abs(n.x) > abs(n.y));
   var best = q;
   var nearest = 1e9;
+  var least = 1.0;
   var most = 0.0;
   for (var i = -1; i <= 1; i++) {
     let a = alpha(q + step * i);
+    least = min(least, a);
     most = max(most, a);
     // Of two as near, the inner one.
     let near = abs(a - 0.5) - select(0.0, 0.002, a >= 0.5) + 0.0005 * f32(abs(i));
@@ -91,7 +93,7 @@ fn settled(foot: vec2f, n: vec2f) -> vec2i {
       best = q + step * i;
     }
   }
-  return select(vec2i(-9999), best, most > 0.2);
+  return select(vec2i(-9999), best, least < 0.8 && most > 0.2);
 }
 
 // The edge nearest to `p`, from the pixels `first` and `second`: from there it is
@@ -99,14 +101,14 @@ fn settled(foot: vec2f, n: vec2f) -> vec2i {
 //
 // One loop, with one call of `edge_in`: Direct3D's compiler copies a function at
 // each call, and is slow with many.
-fn followed(p: vec2f, first: vec2i, second: vec2i, two: bool) -> Edge {
+fn followed(p: vec2f, first: vec2i, second: vec2i, two: bool, steps: i32) -> Edge {
   var q = first;
   var found: Edge;
   var other_way: Edge;
   var starting = true;
   var turned = false;
   var pace = 1.5;
-  for (var i = 0; i < 9; i++) {
+  for (var i = 0; i < steps; i++) {
     var next = q;
     if (!starting) {
       let n = found.n;
@@ -128,7 +130,7 @@ fn followed(p: vec2f, first: vec2i, second: vec2i, two: bool) -> Edge {
       continue;
     }
     // By a corner, one way along the edge may stop before it: the other then.
-    if (turned || !two || abs(found.along) <= 0.6) { break; }
+    if (turned || !two || abs(found.along) <= 1.0) { break; }
     turned = true;
     other_way = found;
     q = second;
@@ -139,9 +141,10 @@ fn followed(p: vec2f, first: vec2i, second: vec2i, two: bool) -> Edge {
   return found;
 }
 
-// How far `p` is from the edge of the source, less than 0 inside. Exact up to
-// `reach`.
-fn distance_at(p: vec2f, reach: f32) -> f32 {
+// How far `p` is from the edge of the source, less than 0 inside, up to `reach`.
+// Exact by the edge and by the ends of the outline, `ends.x` outside and
+// `ends.y` inside; to less than a pixel elsewhere, where only light changes slowly.
+fn distance_at(p: vec2f, reach: f32, ends: vec2f, soft: f32) -> f32 {
   let near = vec2i(floor(p + 0.5));
   let side = select(1.0, -1.0, alpha(near) >= 0.5);
   let half = vec2i(floor(vec2f(near) * 0.5));
@@ -171,7 +174,9 @@ fn distance_at(p: vec2f, reach: f32) -> f32 {
     }
   }
   if (nearest >= none) { return side * 200.0; }
-  let found = followed(p, first, second, next < none);
+  let end = select(ends.y, ends.x, side > 0.0);
+  let exact = nearest < 5.0 || (nearest > end * (1.0 - soft) - 4.0 && nearest < end + 4.0);
+  let found = followed(p, first, second, next < none, select(1, 9, exact));
   // Just by the edge its own side is known better than from the pixel.
   if (abs(found.away) < 1.0) { return found.away; }
   return side * abs(found.away);
@@ -246,7 +251,7 @@ fn effect(uv: vec2f) -> vec4f {
   var s = 0.0;
   var far = 200.0;
   for (var i = 0; i < 2; i++) {
-    let d = distance_at(select(p, spot, i == 1), reach);
+    let d = distance_at(select(p, spot, i == 1), reach, vec2f(out, into), soft);
     if (i == 0) { s = d; } else { far = d; }
     if (!sharp) { break; }
   }

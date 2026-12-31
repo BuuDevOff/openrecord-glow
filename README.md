@@ -20,9 +20,8 @@ How to use it: [English](docs/guide.md), [français](docs/guide.fr.md).
 
 ## Install
 
-You need a version of OpenRecord with effects on the graphics card (host API
-0.1.4). Install the plugin, turn it on, then add it to the filters of a source.
-It asks for one permission: to filter video on the graphics card. No program runs.
+Needs an OpenRecord version after 1.0.0-beta.1 (host API 0.1.4). Install the
+plugin, turn it on, then add it to the filters of a source. It asks for one permission: to filter video on the graphics card. No program runs.
 
 ## How it is made
 
@@ -52,14 +51,32 @@ card. It compares outlines of 1 to 100 pixels with shapes whose edge is known
 exactly, and checks the shadow, the width of the blur, the edges for dark
 fringes, and that an effect without movement gives the same picture at any time.
 
-@@TIMES@@
+## Measured
+
+`cargo run --example times` on an RTX 3090 Ti, Windows 11, 2026-12-31. The source is
+full of discs. Time on the card for all the passes, middle of 60 runs, while other
+programs used the card:
+
+| | 1920 x 1080 | 2560 x 1440 | 3840 x 2160 |
+|---|---|---|---|
+| Sticker | 0.81 ms | 1.34 ms | 2.80 ms |
+| Soft shadow | 1.02 ms | 1.86 ms | 4.06 ms |
+| Neon violet | 1.31 ms | 2.58 ms | 5.14 ms |
+| RGB | 1.13 ms | 2.07 ms | 4.44 ms |
+| Everything at its most, 256 pixels of room | 3.43 ms | 5.59 ms | 11.14 ms |
+
+That is for each new picture of the source, or each picture of the scene when the
+effect moves. Reading and compiling the shaders took 3.9 seconds, on the processor,
+once.
 
 ## Limits
 
 - The edge is where the source is half transparent. A source more transparent than
   that all over has no outline and no glow. It still has a shadow.
 - Strokes thinner than a pixel can be missed.
-- A sharp corner that falls inside a pixel is known to about half a pixel.
+- Around a sharp corner that falls inside a pixel, the outline was up to 0.82 pixel
+  off. On round shapes and straight sides it was up to 0.21 pixel off. A narrow point
+  is cut about a pixel and a half short.
 - The tight part of the neon is narrower with an outline thicker than about 60 pixels.
 - What passes the room around the source is cut: see the guide.
 - The tests run on Windows, with Direct3D 11. The effect has not been tried on Linux
